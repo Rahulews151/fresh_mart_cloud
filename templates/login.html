@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fresh Mart Cloud - Login</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #2E8B57;
+            --secondary-color: #90EE90;
+            --accent-color: #FF6B35;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--primary-color), #20B2AA);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .login-container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .login-header {
+            background: linear-gradient(135deg, var(--primary-color), #228B22);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .login-header h2 {
+            margin: 0;
+            font-weight: bold;
+        }
+
+        .login-header .subtitle {
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .login-body {
+            padding: 40px;
+        }
+
+        .form-control {
+            border-radius: 25px;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(46, 139, 87, 0.25);
+        }
+
+        .btn-login {
+            background: linear-gradient(135deg, var(--primary-color), #228B22);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            font-weight: bold;
+            width: 100%;
+            transition: transform 0.3s ease;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(46, 139, 87, 0.4);
+        }
+
+        .form-floating label {
+            color: #6c757d;
+        }
+
+        .demo-credentials {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .demo-credentials h6 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .demo-credentials .credential-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .cloud-features {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .cloud-features .feature {
+            display: inline-block;
+            margin: 0 15px;
+            color: var(--primary-color);
+        }
+
+        .cloud-features .feature i {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+
+        .init-data-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 20px;
+            font-size: 0.9rem;
+            margin-top: 15px;
+        }
+
+        .init-data-btn:hover {
+            background-color: #e55a2e;
+            color: white;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="login-container">
+            <div class="login-card">
+                <div class="login-header">
+                    <i class="fas fa-leaf fa-3x mb-3 pulse"></i>
+                    <h2>Fresh Mart Cloud</h2>
+                    <p class="subtitle">Big Data Analytics Platform</p>
+                </div>
+                
+                <div class="login-body">
+                    <!-- Flash Messages -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-{{ 'exclamation-triangle' if category == 'error' else 'info-circle' }} me-2"></i>
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form method="POST">
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control" id="username" name="username" placeholder="Username" required>
+                            <label for="username"><i class="fas fa-user me-2"></i>Username</label>
+                        </div>
+                        
+                        <div class="form-floating mb-4">
+                            <input type="password" class="form-control" id="password" name="password" placeholder="Password" required>
+                            <label for="password"><i class="fas fa-lock me-2"></i>Password</label>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-login">
+                            <i class="fas fa-sign-in-alt me-2"></i>Sign In to Cloud Platform
+                        </button>
+                    </form>
+
+                    <!-- Demo Credentials -->
+                    <div class="demo-credentials">
+                        <h6><i class="fas fa-info-circle me-2"></i>Demo Credentials</h6>
+                        <div class="credential-item">
+                            <span><strong>Admin:</strong></span>
+                            <span>admin / admin123</span>
+                        </div>
+                        <div class="credential-item">
+                            <span><strong>Manager:</strong></span>
+                            <span>manager1 / password123</span>
+                        </div>
+                        
+                        <div class="text-center">
+                            <a href="{{ url_for('init_sample_data') }}" class="btn init-data-btn">
+                                <i class="fas fa-database me-2"></i>Initialize Sample Data
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Cloud Features -->
+                    <div class="cloud-features">
+                        <div class="feature">
+                            <div><i class="fas fa-cloud"></i></div>
+                            <small>Cloud Storage</small>
+                        </div>
+                        <div class="feature">
+                            <div><i class="fas fa-chart-bar"></i></div>
+                            <small>Big Data Analytics</small>
+                        </div>
+                        <div class="feature">
+                            <div><i class="fas fa-shield-alt"></i></div>
+                            <small>Security Monitoring</small>
+                        </div>
+                        <div class="feature">
+                            <div><i class="fas fa-sync"></i></div>
+                            <small>Real-time Sync</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Additional Info -->
+            <div class="text-center mt-4 text-white">
+                <p class="mb-1">
+                    <i class="fas fa-server me-2"></i>
+                    Powered by Cloud Infrastructure
+                </p>
+                <small class="opacity-75">
+                    Migrating from legacy systems to modern cloud-based Big Data solutions
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Auto-fill demo credentials
+        function fillCredentials(username, password) {
+            document.getElementById('username').value = username;
+            document.getElementById('password').value = password;
+        }
+        
+        // Add click handlers for demo credentials
+        document.addEventListener('DOMContentLoaded', function() {
+            const credentialItems = document.querySelectorAll('.credential-item');
+            credentialItems.forEach(item => {
+                item.style.cursor = 'pointer';
+                item.addEventListener('click', function() {
+                    const text = this.textContent;
+                    if (text.includes('admin')) {
+                        fillCredentials('admin', 'admin123');
+                    } else if (text.includes('manager1')) {
+                        fillCredentials('manager1', 'password123');
+                    }
+                });
+            });
+        });
+        
+        // Form validation
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (!username || !password) {
+                e.preventDefault();
+                alert('Please enter both username and password');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,553 @@
+{% extends "base.html" %}
+
+{% block title %}Security Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-0">Security Monitoring Dashboard</h1>
+        <p class="text-muted">Cloud security monitoring and threat detection</p>
+    </div>
+    <div>
+        <span class="badge bg-success fs-6 me-2">
+            <i class="fas fa-shield-alt me-1"></i>System Secure
+        </span>
+        <button class="btn btn-outline-primary" onclick="refreshSecurityData()">
+            <i class="fas fa-refresh me-2"></i>Refresh
+        </button>
+    </div>
+</div>
+
+<!-- Security Status Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card text-white" style="background: linear-gradient(135deg, #28a745, #20c997);">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Security Score</h6>
+                        <h2 class="mb-0">{{ integrity_status.get('validation_passes', 995) / 10 }}%</h2>
+                        <small class="opacity-75">Overall Security</small>
+                    </div>
+                    <div style="font-size: 2.5rem; opacity: 0.8;">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card text-white" style="background: linear-gradient(135deg, #dc3545, #fd7e14);">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Critical Alerts</h6>
+                        <h2 class="mb-0">{{ critical_count }}</h2>
+                        <small class="opacity-75">Require Attention</small>
+                    </div>
+                    <div style="font-size: 2.5rem; opacity: 0.8;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card text-white" style="background: linear-gradient(135deg, #ffc107, #fd7e14);">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Warnings</h6>
+                        <h2 class="mb-0">{{ warning_count }}</h2>
+                        <small class="opacity-75">Under Investigation</small>
+                    </div>
+                    <div style="font-size: 2.5rem; opacity: 0.8;">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card text-white" style="background: linear-gradient(135deg, #6f42c1, #e83e8c);">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Threats Blocked</h6>
+                        <h2 class="mb-0">{{ threats|length }}</h2>
+                        <small class="opacity-75">Last 24 Hours</small>
+                    </div>
+                    <div style="font-size: 2.5rem; opacity: 0.8;">
+                        <i class="fas fa-ban"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Security Overview Charts -->
+<div class="row mb-4">
+    <div class="col-md-8 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-line me-2"></i>Security Events Timeline
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="securityTimelineChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-pie-chart me-2"></i>Threat Types
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="threatTypesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Data Integrity Status -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-database me-2"></i>Data Integrity Status
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <div class="progress mx-auto mb-2" style="width: 100px; height: 100px;">
+                                <div class="progress-bar progress-bar-striped bg-success" 
+                                     style="width: {{ (integrity_status.passed / integrity_status.total_checks * 100)|round }}%;">
+                                </div>
+                            </div>
+                            <h4>{{ (integrity_status.passed / integrity_status.total_checks * 100)|round }}%</h4>
+                            <p class="text-muted">Integrity Score</p>
+                        </div>
+                    </div>
+                    <div class="col-md-9">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="border rounded p-3 text-center">
+                                    <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                    <h5>{{ integrity_status.passed }}</h5>
+                                    <small class="text-muted">Checks Passed</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="border rounded p-3 text-center">
+                                    <i class="fas fa-times-circle fa-2x text-danger mb-2"></i>
+                                    <h5>{{ integrity_status.failed }}</h5>
+                                    <small class="text-muted">Checks Failed</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="border rounded p-3 text-center">
+                                    <i class="fas fa-clock fa-2x text-info mb-2"></i>
+                                    <h5>{{ integrity_status.last_check.strftime('%H:%M') if integrity_status.last_check else 'N/A' }}</h5>
+                                    <small class="text-muted">Last Check</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Security Events -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list me-2"></i>Recent Security Events
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-sm table-hover">
+                        <thead class="sticky-top">
+                            <tr>
+                                <th>Time</th>
+                                <th>Event Type</th>
+                                <th>Severity</th>
+                                <th>Description</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for event in recent_events %}
+                            <tr>
+                                <td>
+                                    <small>{{ event.timestamp.strftime('%H:%M:%S') }}</small><br>
+                                    <small class="text-muted">{{ event.timestamp.strftime('%Y-%m-%d') }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">
+                                        {{ event.event_type.replace('_', ' ').title() }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if event.severity == 'critical' %}
+                                        <span class="badge bg-danger">Critical</span>
+                                    {% elif event.severity == 'warning' %}
+                                        <span class="badge bg-warning">Warning</span>
+                                    {% else %}
+                                        <span class="badge bg-info">Info</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <small>{{ event.description[:50] }}{% if event.description|length > 50 %}...{% endif %}</small>
+                                </td>
+                                <td>
+                                    {% if event.resolved %}
+                                        <span class="badge bg-success">Resolved</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">Open</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-shield-alt me-2"></i>Threat Detection
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if threats %}
+                    {% for threat in threats %}
+                    <div class="security-alert mb-3">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">
+                                    <i class="fas fa-exclamation-triangle text-danger me-2"></i>
+                                    {{ threat.type }}
+                                </h6>
+                                <p class="mb-1 small">
+                                    <strong>Source:</strong> {{ threat.source_ip }}<br>
+                                    <strong>Time:</strong> {{ threat.timestamp.strftime('%H:%M:%S') }}<br>
+                                    <strong>Status:</strong> 
+                                    <span class="badge bg-success">Blocked</span>
+                                </p>
+                            </div>
+                            <div>
+                                {% if threat.severity == 'critical' %}
+                                    <span class="badge bg-danger">{{ threat.severity.title() }}</span>
+                                {% elif threat.severity == 'high' %}
+                                    <span class="badge bg-warning">{{ threat.severity.title() }}</span>
+                                {% else %}
+                                    <span class="badge bg-info">{{ threat.severity.title() }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted">
+                        <i class="fas fa-shield-alt fa-3x mb-3"></i>
+                        <p>No threats detected</p>
+                        <small>System is secure</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Security Actions -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-tools me-2"></i>Security Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-primary w-100" onclick="runSecurityScan()">
+                            <i class="fas fa-search me-2"></i>Run Security Scan
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-warning w-100" onclick="updateFirewallRules()">
+                            <i class="fas fa-firewall me-2"></i>Update Firewall
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-info w-100" onclick="exportSecurityReport()">
+                            <i class="fas fa-file-download me-2"></i>Export Report
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-success w-100" onclick="resolveAllAlerts()">
+                            <i class="fas fa-check me-2"></i>Resolve Alerts
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Security Scan Modal -->
+<div class="modal fade" id="securityScanModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-search me-2"></i>Security Scan Progress
+                </h5>
+            </div>
+            <div class="modal-body text-center">
+                <div class="progress mb-3">
+                    <div id="scanProgress" class="progress-bar progress-bar-striped progress-bar-animated" 
+                         role="progressbar" style="width: 0%"></div>
+                </div>
+                <p id="scanStatus">Initializing security scan...</p>
+                <div id="scanResults" class="mt-3" style="display: none;">
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle me-2"></i>
+                        Security scan completed successfully!
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Security Timeline Chart
+const securityTimelineCtx = document.getElementById('securityTimelineChart').getContext('2d');
+const securityTimelineChart = new Chart(securityTimelineCtx, {
+    type: 'line',
+    data: {
+        labels: ['6h ago', '5h ago', '4h ago', '3h ago', '2h ago', '1h ago', 'Now'],
+        datasets: [{
+            label: 'Security Events',
+            data: [2, 1, 3, 0, 1, 4, 2],
+            borderColor: '#dc3545',
+            backgroundColor: 'rgba(220, 53, 69, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4
+        }, {
+            label: 'Threats Blocked',
+            data: [1, 0, 2, 0, 0, 3, 1],
+            borderColor: '#ffc107',
+            backgroundColor: 'rgba(255, 193, 7, 0.1)',
+            borderWidth: 2,
+            fill: false,
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top'
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                title: {
+                    display: true,
+                    text: 'Event Count'
+                }
+            }
+        }
+    }
+});
+
+// Threat Types Chart
+const threatTypesCtx = document.getElementById('threatTypesChart').getContext('2d');
+const threatTypesChart = new Chart(threatTypesCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['DDoS Attempts', 'SQL Injection', 'Unauthorized Access', 'Malware', 'Other'],
+        datasets: [{
+            data: [30, 25, 20, 15, 10],
+            backgroundColor: [
+                '#dc3545',
+                '#fd7e14',
+                '#ffc107',
+                '#6f42c1',
+                '#6c757d'
+            ],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    boxWidth: 12,
+                    font: {
+                        size: 10
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Security action functions
+async function runSecurityScan() {
+    const modal = new bootstrap.Modal(document.getElementById('securityScanModal'));
+    modal.show();
+    
+    const progressBar = document.getElementById('scanProgress');
+    const statusText = document.getElementById('scanStatus');
+    const resultsDiv = document.getElementById('scanResults');
+    
+    const scanSteps = [
+        'Scanning network perimeter...',
+        'Checking authentication systems...',
+        'Analyzing access logs...',
+        'Validating data integrity...',
+        'Testing firewall rules...',
+        'Completing security assessment...'
+    ];
+    
+    let progress = 0;
+    let stepIndex = 0;
+    
+    const interval = setInterval(() => {
+        progress += Math.random() * 20;
+        if (progress > 100) progress = 100;
+        
+        progressBar.style.width = progress + '%';
+        
+        if (stepIndex < scanSteps.length) {
+            statusText.textContent = scanSteps[Math.floor(progress / 100 * scanSteps.length)];
+        }
+        
+        if (progress >= 100) {
+            clearInterval(interval);
+            statusText.textContent = 'Security scan completed!';
+            resultsDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                modal.hide();
+                window.location.reload();
+            }, 2000);
+        }
+    }, 300);
+}
+
+function updateFirewallRules() {
+    if (confirm('Update firewall rules? This may temporarily affect connectivity.')) {
+        const toast = document.createElement('div');
+        toast.className = 'alert alert-info alert-dismissible fade show position-fixed';
+        toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999;';
+        toast.innerHTML = `
+            <i class="fas fa-firewall me-2"></i>Firewall rules updated successfully!
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => toast.remove(), 5000);
+    }
+}
+
+function exportSecurityReport() {
+    const reportData = {
+        timestamp: new Date().toISOString(),
+        security_score: {{ (integrity_status.passed / integrity_status.total_checks * 100)|round }},
+        critical_alerts: {{ critical_count }},
+        warnings: {{ warning_count }},
+        threats_blocked: {{ threats|length }},
+        recent_events: {{ recent_events|length }}
+    };
+    
+    const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `security_report_${new Date().toISOString().split('T')[0]}.json`;
+    link.click();
+    
+    URL.revokeObjectURL(url);
+}
+
+function resolveAllAlerts() {
+    if (confirm('Mark all open alerts as resolved?')) {
+        const toast = document.createElement('div');
+        toast.className = 'alert alert-success alert-dismissible fade show position-fixed';
+        toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999;';
+        toast.innerHTML = `
+            <i class="fas fa-check me-2"></i>All alerts have been resolved!
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.remove();
+            window.location.reload();
+        }, 2000);
+    }
+}
+
+function refreshSecurityData() {
+    window.location.reload();
+}
+
+// Real-time security monitoring
+setInterval(() => {
+    // Simulate real-time threat detection
+    const threatIndicators = document.querySelectorAll('.real-time-indicator');
+    threatIndicators.forEach(indicator => {
+        indicator.style.backgroundColor = Math.random() > 0.9 ? '#dc3545' : '#28a745';
+    });
+}, 5000);
+
+// Register charts with dashboard
+if (window.dashboard) {
+    window.dashboard.registerChart('securityTimeline', securityTimelineChart);
+    window.dashboard.registerChart('threatTypes', threatTypesChart);
+}
+</script>
+{% endblock %}

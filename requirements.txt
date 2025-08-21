@@ -1,0 +1,10 @@
+Flask
+Flask-SQLAlchemy
+Flask-Login
+bcrypt
+pandas
+numpy
+python-dotenv
+cryptography
+Werkzeug
+requests

@@ -1,0 +1,495 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-0">Cloud Analytics Dashboard</h1>
+        <p class="text-muted">Real-time insights across all Fresh Mart locations</p>
+    </div>
+    <div>
+        <span class="badge bg-success fs-6">
+            <i class="fas fa-cloud me-1"></i>Cloud Connected
+        </span>
+    </div>
+</div>
+
+<!-- Key Metrics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Total Stores</h6>
+                        <h2 class="mb-0">{{ total_stores }}</h2>
+                        <small class="opacity-75">Active Locations</small>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="fas fa-store"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card text-white" style="background: linear-gradient(135deg, #28a745, #20c997);">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Today's Sales</h6>
+                        <h2 class="mb-0">£{{ total_sales_today }}</h2>
+                        <small class="opacity-75">Revenue Today</small>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="fas fa-pound-sign"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card text-white" style="background: linear-gradient(135deg, #ffc107, #fd7e14);">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Low Stock Alerts</h6>
+                        <h2 class="mb-0">{{ low_stock_count }}</h2>
+                        <small class="opacity-75">Items Need Restocking</small>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card text-white" style="background: linear-gradient(135deg, #6f42c1, #e83e8c);">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Recent Sales</h6>
+                        <h2 class="mb-0">{{ recent_sales }}</h2>
+                        <small class="opacity-75">Last Hour</small>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <!-- Sales Trend Chart -->
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-line me-2"></i>Sales Trend (Last 7 Days)
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="salesTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Inventory by Category -->
+    <div class="col-md-3 mb-3">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-boxes me-2"></i>Inventory by Category
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="inventoryCategoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stock Status -->
+    <div class="col-md-3 mb-3">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Stock Status
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="stockStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Real-time Activity Row -->
+<div class="row mb-4">
+    <!-- Real-time Activity -->
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bolt me-2"></i>Real-time Activity
+                    <span class="real-time-indicator ms-2"></span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="recent-sales" class="mb-3">
+                    <h6>Recent Sales</h6>
+                    <div class="text-muted">Loading...</div>
+                </div>
+                
+                <div id="alerts-container">
+                    <h6>Active Alerts</h6>
+                    {% if low_stock_count > 0 %}
+                        <div class="alert alert-warning alert-sm">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            {{ low_stock_count }} items need restocking
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-- Store Performance Row -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>Store Performance Overview
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="storePerformanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-lightning-bolt me-2"></i>Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-primary w-100" onclick="syncData()">
+                            <i class="fas fa-sync me-2"></i>Sync All Stores
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('inventory') }}?low_stock=true" class="btn btn-warning w-100">
+                            <i class="fas fa-boxes me-2"></i>View Low Stock
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('sales') }}" class="btn btn-success w-100">
+                            <i class="fas fa-chart-line me-2"></i>Sales Analytics
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-info w-100" onclick="generateReport()">
+                            <i class="fas fa-file-download me-2"></i>Export Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Sales Trend Chart
+const salesTrendCtx = document.getElementById('salesTrendChart').getContext('2d');
+const salesTrendChart = new Chart(salesTrendCtx, {
+    type: 'line',
+    data: {
+        labels: [
+            {% for day in sales_trend %}
+                '{{ day.date }}'{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ],
+        datasets: [{
+            label: 'Daily Sales (£)',
+            data: [
+                {% for day in sales_trend %}
+                    {{ day.total_sales }}{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ],
+            borderColor: '#2E8B57',
+            backgroundColor: 'rgba(46, 139, 87, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }, {
+            label: 'Transactions',
+            data: [
+                {% for day in sales_trend %}
+                    {{ day.transaction_count }}{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ],
+            borderColor: '#FF6B35',
+            backgroundColor: 'rgba(255, 107, 53, 0.1)',
+            borderWidth: 2,
+            fill: false,
+            tension: 0.4,
+            yAxisID: 'y1'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+            intersect: false,
+            mode: 'index'
+        },
+        plugins: {
+            legend: {
+                position: 'top'
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        if (context.datasetIndex === 0) {
+                            return 'Sales: £' + context.parsed.y.toFixed(2);
+                        } else {
+                            return 'Transactions: ' + context.parsed.y;
+                        }
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                type: 'linear',
+                display: true,
+                position: 'left',
+                title: {
+                    display: true,
+                    text: 'Sales (£)'
+                }
+            },
+            y1: {
+                type: 'linear',
+                display: true,
+                position: 'right',
+                title: {
+                    display: true,
+                    text: 'Transactions'
+                },
+                grid: {
+                    drawOnChartArea: false,
+                }
+            }
+        }
+    }
+});
+
+// Inventory Category Chart
+const inventoryCategoryCtx = document.getElementById('inventoryCategoryChart').getContext('2d');
+const inventoryCategoryChart = new Chart(inventoryCategoryCtx, {
+    type: 'doughnut',
+    data: {
+        labels: [
+            {% for category in inventory_categories %}
+                '{{ category.category }}'{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ],
+        datasets: [{
+            data: [
+                {% for category in inventory_categories %}
+                    {{ category.total_value }}{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ],
+            backgroundColor: [
+                '#2E8B57', '#32CD32', '#228B22', '#90EE90', '#98FB98', 
+                '#00FF7F', '#00FA9A', '#20B2AA', '#48D1CC', '#40E0D0'
+            ],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    boxWidth: 12,
+                    font: {
+                        size: 10
+                    }
+                }
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.label + ': £' + context.parsed.toFixed(2);
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Stock Status Chart
+const stockStatusCtx = document.getElementById('stockStatusChart').getContext('2d');
+const stockStatusChart = new Chart(stockStatusCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['In Stock', 'Low Stock', 'Out of Stock'],
+        datasets: [{
+            data: [
+                {{ stock_status.in_stock }},
+                {{ stock_status.low_stock }},
+                {{ stock_status.out_of_stock }}
+            ],
+            backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    boxWidth: 12,
+                    font: {
+                        size: 10
+                    }
+                }
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.label + ': ' + context.parsed + ' items';
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Register charts with dashboard
+if (window.dashboard) {
+    window.dashboard.registerChart('inventoryCategory', inventoryCategoryChart);
+    window.dashboard.registerChart('stockStatus', stockStatusChart);
+}
+
+// Store Performance Chart
+const storePerformanceCtx = document.getElementById('storePerformanceChart').getContext('2d');
+const storePerformanceChart = new Chart(storePerformanceCtx, {
+    type: 'bar',
+    data: {
+        labels: [
+            {% for store in store_performance[:10] %}
+                '{{ store.location }}'{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ],
+        datasets: [{
+            label: 'Sales (£)',
+            data: [
+                {% for store in store_performance[:10] %}
+                    {{ store.total_sales }}{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ],
+            backgroundColor: [
+                {% for store in store_performance[:10] %}
+                    'rgba(46, 139, 87, 0.8)'{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ],
+            borderColor: [
+                {% for store in store_performance[:10] %}
+                    'rgba(46, 139, 87, 1)'{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ],
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return 'Sales: £' + context.parsed.y.toFixed(2);
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                title: {
+                    display: true,
+                    text: 'Sales (£)'
+                }
+            },
+            x: {
+                title: {
+                    display: true,
+                    text: 'Store Locations'
+                }
+            }
+        }
+    }
+});
+
+// Additional Functions
+function generateReport() {
+    // Simulate report generation
+    const reportData = {
+        stores: {{ total_stores }},
+        sales: {{ total_sales_today }},
+        timestamp: new Date().toISOString()
+    };
+    
+    const dataStr = JSON.stringify(reportData, null, 2);
+    const dataBlob = new Blob([dataStr], {type: 'application/json'});
+    
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(dataBlob);
+    link.download = 'fresh_mart_report_' + new Date().toISOString().split('T')[0] + '.json';
+    link.click();
+}
+
+// Auto-refresh charts every 5 minutes
+setInterval(function() {
+    location.reload();
+}, 300000);
+</script>
+{% endblock %}
